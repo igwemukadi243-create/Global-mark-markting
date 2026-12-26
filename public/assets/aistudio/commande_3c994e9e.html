@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- Formulaire de commande : pack, infos du business, paiement Mobile Money -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Global Mark - Nouvelle commande</title>
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="auth.css">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#7c3aed"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="app" data-page="commandes.html">
+<main style="max-width:640px">
+  <h2 style="margin:0">Nouvelle commande</h2>
+  <p class="subtitle">3 étapes : ton pack, ton business, ton paiement.</p>
+
+  <!-- Étape 1 : pack et réseaux -->
+  <section class="auth-card"><h2>1. Pack et réseaux</h2>
+    <label>Pack</label><select id="pack"></select>
+    <label>Réseaux (selon ton pack)</label><div class="wrap" id="nets"></div></section>
+
+  <!-- Étape 2 : infos du business (le brief pour créer la pub) -->
+  <section class="auth-card"><h2>2. Ton business</h2>
+    <label>Nom de l'entreprise / de la marque *</label><input id="biz">
+    <label>Produit ou service à promouvoir *</label><input id="prod" placeholder="Ex: robes en pagne, mixtape, cours d'anglais">
+    <label>Ville / public visé *</label><input id="city" placeholder="Ex: Kinshasa, femmes 20-35 ans">
+    <label>Objectif</label><select id="obj"><option>Vendre</option><option>Être connu</option><option>Gagner des abonnés</option><option>Remplir des inscriptions</option></select>
+    <label>Lien (page, WhatsApp, site) - optionnel</label><input id="link">
+    <label>Autres infos - optionnel</label><textarea id="note" placeholder="Prix, promo, couleurs, ce que tu aimes... Tu pourras envoyer tes photos dans le chat."></textarea></section>
+
+  <!-- Étape 3 : paiement et code de transaction -->
+  <section class="auth-card"><h2>3. Paiement</h2>
+    <label>Mode de paiement</label><select id="pay"></select>
+    <div class="due" id="due"></div>
+    <label>Code de la transaction *</label><input id="code" placeholder="Code reçu par SMS après ton paiement">
+    <button class="primary pulse" id="go">Envoyer ma commande →</button>
+    <p class="msg" id="er"></p></section>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+// O = pack/réseaux choisis sur app.html ; g(id) = valeur nettoyée d'un champ
+const O=JSON.parse(localStorage.getItem('gm_order')||'{}'), g=id=>$('#'+id).value.trim();
+// Liste des packs depuis config.js
+$('#pack').innerHTML=CONFIG.prix.map(p=>`<option value="${p.nom}">${p.nom} - ${p.prix}$ (${p.reseaux}, ${p.duree})</option>`).join('');
+if(O.pack) $('#pack').value=O.pack;
+// Boutons réseaux ; ceux déjà choisis sont pré-sélectionnés
+$('#nets').innerHTML=CONFIG.services.map(s=>`<button type="button" class="chip ${(O.nets||[]).includes(s.nom)?'on':''}" data-n="${s.nom}">${s.icon} ${s.nom}</button>`).join('');
+document.querySelectorAll('#nets .chip').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+// Modes de paiement depuis config.js (CONFIG.paiement)
+$('#pay').innerHTML=CONFIG.paiement.map(p=>`<option>${p.nom}</option>`).join('');
+// Affiche le montant et le numéro selon le pack et le mode de paiement
+function info(){const p=CONFIG.prix.find(x=>x.nom===$('#pack').value), m=CONFIG.paiement.find(x=>x.nom===$('#pay').value);
+  $('#due').textContent=`Envoie ${p.prix}$ par ${m.nom} au ${m.num} (${m.titulaire}), puis colle le code de la transaction ci-dessous.`}
+$('#pack').onchange=$('#pay').onchange=info; info();
+// Affiche une erreur de formulaire
+const err=t=>{const m=$('#er');m.textContent='❌ '+t;m.className='msg error';m.scrollIntoView({block:'center'})};
+// Validation : réseau choisi, limite du pack, champs obligatoires, code de transaction
+$('#go').onclick=()=>{
+  const nets=[...document.querySelectorAll('#nets .chip.on')].map(b=>b.dataset.n), pk=CONFIG.prix.find(x=>x.nom===g('pack')||x.nom===$('#pack').value);
+  if(!nets.length) return err('Choisis au moins un réseau');
+  if(nets.length>parseInt(pk.reseaux)) return err('Le pack '+pk.nom+' inclut '+pk.reseaux+' seulement');
+  if(!g('biz')||!g('prod')||!g('city')) return err('Remplis entreprise, produit et ville');
+  if(g('code').length<4) return err('Colle le code de transaction de ton paiement');
+  // Crée le numéro GM-XXXX et enregistre la commande avec le statut "En attente"
+  const id='GM-'+Math.floor(1000+Math.random()*9000), now=new Date(), h=now.toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'});
+  const OK='gm_orders_'+U, L=JSON.parse(localStorage.getItem(OK)||'[]');
+  L.push({id,pack:pk.nom,prix:pk.prix,nets,biz:g('biz'),prod:g('prod'),city:g('city'),obj:$('#obj').value,link:g('link'),note:g('note'),pay:$('#pay').value,code:g('code'),status:'En attente',date:now.toLocaleDateString('fr')});
+  localStorage.setItem(OK,JSON.stringify(L));
+  // résumé envoyé dans le chat privé
+  const CK='gm_chat_'+U, M=JSON.parse(localStorage.getItem(CK)||'[]');
+  M.push({w:'me',h,t:`🧾 Commande ${id}\nPack ${pk.nom} (${pk.prix}$) - ${nets.join(', ')}\n${g('biz')} - ${g('prod')}\nCible : ${g('city')} • Objectif : ${$('#obj').value}\nPaiement ${$('#pay').value} • code ${g('code')}`+(g('link')?'\nLien : '+g('link'):'')+(g('note')?'\nNote : '+g('note'):'')});
+  M.push({w:'ad',h,auto:1,t:`Commande ${id} reçue ✅ Nous vérifions ton paiement sous 24h. Envoie ici tes photos et logo.`});
+  localStorage.setItem(CK,JSON.stringify(M)); localStorage.removeItem('gm_order');
+  location.href='commandes.html';
+};
+</script>
+</body>
+</html>

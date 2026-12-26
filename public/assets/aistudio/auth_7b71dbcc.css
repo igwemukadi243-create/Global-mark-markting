@@ -1,0 +1,28 @@
+/* auth.css : connexion/inscription, formulaires (réutilisé par profil et commande) */
+.auth-wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;max-width:1100px;margin:auto;padding:30px 5% 60px}
+.auth-left h1{font-size:44px;line-height:1.05}
+.auth-left p{color:#ddd;line-height:1.6}
+.mini-steps{display:flex;gap:10px;margin:20px 0;flex-wrap:wrap}
+.mini-steps div{background:#1a1030;border:1px solid #3b1f6e;padding:12px 14px;border-radius:14px;display:flex;gap:8px;align-items:center}
+.mini-steps b{background:#a855f7;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%}
+.proof{background:#1a1030;border:1px solid #3b1f6e;padding:16px;border-radius:16px;margin:14px 0}
+.avatars{font-size:26px;letter-spacing:6px}
+.trust-box{background:linear-gradient(135deg,#2e1065,#4c1d95);padding:16px;border-radius:16px;line-height:1.9}
+.auth-card{background:#1a1030;border:1px solid #3b1f6e;padding:24px;border-radius:22px;box-shadow:0 20px 60px rgba(124,58,237,.25);animation:slideIn .6s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;background:#0f0a22;padding:12px;border-radius:12px}
+.tab.active{background:#a855f7}
+.auth-card label{display:block;font-size:13px;color:#c4b5fd;margin:12px 0 4px}
+.auth-card input{width:100%;padding:13px;margin:0;border-radius:12px;border:1px solid #3b1f6e;background:#0f0a22;color:#fff;transition:.3s}
+.auth-card input:focus{outline:none;border-color:#a855f7;box-shadow:0 0 0 3px rgba(168,85,247,.25)}
+.pass-box{display:flex;gap:8px}.pass-box input{flex:1}.pass-box button{width:50px;background:#221244}
+.strength{height:6px;background:#0f0a22;border-radius:10px;overflow:hidden;margin-top:8px}
+.strength div{height:100%;width:0%;transition:.4s}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#ddd}
+.check input{width:18px;height:18px}
+.msg{font-size:14px;padding:10px;border-radius:10px;margin-top:12px;min-height:20px}
+.msg.error{background:#450a0a;color:#fca5a5}.msg.success{background:#052e16;color:#86efac}
+.center{text-align:center}
+.auth-footer{display:flex;justify-content:center;gap:10px;margin-top:18px;font-size:13px;color:#c4b5fd;flex-wrap:wrap}
+@media(max-width:800px){.auth-wrap{grid-template-columns:1fr}.auth-left h1{font-size:32px}}

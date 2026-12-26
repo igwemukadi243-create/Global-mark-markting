@@ -1,0 +1,6 @@
+{
+  "name": "Global Mark",
+  "description": "Agence de marketing digital par Mukadev : lancez votre publicité Facebook, Instagram, TikTok et YouTube, envoyez votre brief et vos prix dans le chat privé et suivez vos commandes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

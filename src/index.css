@@ -1,0 +1,401 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-canvas: #0b0b0f;
+  --color-surface: #121218;
+  --color-surface-elevated: #181820;
+  --color-hairline: #24242f;
+  --color-ink: #f4f4f5;
+  --color-ink-muted: #a1a1aa;
+  --color-accent: #7c3aed;
+  --color-accent-hover: #6d28d9;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #0b0b0f;
+    color: #f4f4f5;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background-color: #0b0b0f;
+    color: #f4f4f5;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  *:focus-visible {
+    outline: 2px solid #8b5cf6;
+    outline-offset: 2px;
+  }
+
+  select option {
+    background-color: #121218;
+    color: #f4f4f5;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes gm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gm-dropdown-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gm-dropdown-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gm-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gm-drawer-left {
+  from {
+    opacity: 0.4;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gm-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gm-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes gm-logo-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes gm-logo-sheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes gm-indeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes gm-dot-bounce {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes gm-badge-pop {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.4;
+  }
+  65% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes gm-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: gm-fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: gm-fade-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-dropdown-down {
+  transform-origin: top center;
+  animation: gm-dropdown-down 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-dropdown-up {
+  transform-origin: bottom center;
+  animation: gm-dropdown-up 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet-in {
+  animation: gm-sheet-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-left {
+  animation: gm-drawer-left 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-in {
+  animation: gm-modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-badge-pop {
+  animation: gm-badge-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-row-in {
+  animation: gm-row-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Shimmer loading skeleton */
+.gm-skeleton {
+  background: linear-gradient(90deg, #121218 25%, #1c1c28 50%, #121218 75%);
+  background-size: 200% 100%;
+  animation: gm-shimmer 1.6s ease-in-out infinite;
+}
+
+/* One-shot logo startup polish */
+.gm-logo-ring {
+  animation: gm-logo-ring 1.1s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+}
+
+.gm-logo-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.gm-logo-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  animation: gm-logo-sheen 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.22s 1 forwards;
+  pointer-events: none;
+}
+
+.gm-indeterminate {
+  animation: gm-indeterminate 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Chat typing indicator wave */
+.gm-dot {
+  animation: gm-dot-bounce 1.2s ease-in-out infinite;
+}
+.gm-dot-1 {
+  animation-delay: 0ms;
+}
+.gm-dot-2 {
+  animation-delay: 160ms;
+}
+.gm-dot-3 {
+  animation-delay: 320ms;
+}
+
+.delay-1 {
+  animation-delay: 80ms;
+}
+.delay-2 {
+  animation-delay: 160ms;
+}
+.delay-3 {
+  animation-delay: 240ms;
+}
+
+/* Tactile micro-interaction press for all clickable buttons (zero layout shift) */
+button:not(:disabled) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Smooth backdrop fade for modals/dialogs */
+div[role="dialog"] {
+  animation: gm-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+div[role="dialog"] > form,
+div[role="dialog"] > div {
+  animation: gm-modal-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle table row hover & smooth status badge transitions */
+tbody tr {
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Smooth CSS grid accordion without layout thrash */
+.faq-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.faq-content[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.faq-inner {
+  overflow: hidden;
+}
+
+/* Subtle refined scrollbars for chat, dropdowns, and tables */
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: #2b2b38;
+  border-radius: 9999px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: #3f3f52;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Splash screen CSS fallback horizon (graceful backup if GIF fails/loads slowly) */
+@keyframes gm-splash-breathe {
+  0%, 100% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.gm-splash-fallback {
+  background:
+    radial-gradient(ellipse 78% 68% at 50% 42%, #ffffff 0%, #f5f2ff 46%, #e4d8ff 80%, #cfc0ff 100%),
+    linear-gradient(180deg, #ede9fe 0%, #ffffff 74%, #ddd6fe 86%, #ede9fe 100%);
+  animation: gm-splash-breathe 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  button:not(:disabled):active {
+    transform: none !important;
+  }
+  .gm-skeleton {
+    animation: none !important;
+    background: #14141c !important;
+  }
+  .gm-splash-fallback {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- PAGE 5 - Profil et paramètres du compte -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Global Mark - Mon profil</title>
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="auth.css">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#7c3aed"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="app" data-page="profil.html">
+<main style="max-width:640px">
+  <div class="hello"><div class="avatar" id="av"></div>
+    <div><h2 id="nm" style="margin:0;font-size:22px"></h2><p class="muted" id="em" style="margin:4px 0 0"></p></div></div>
+
+  <!-- Bloc 1 : informations du compte -->
+  <section class="auth-card"><h2>Mes informations</h2>
+    <label>Nom complet</label><input id="pn">
+    <label>Nom de mon entreprise</label><input id="pb">
+    <label>WhatsApp / Email (non modifiable)</label><input id="pe" disabled>
+    <button class="primary" id="sv">Enregistrer</button><p class="msg" id="m1"></p></section>
+
+  <!-- Bloc 2 : changement du mot de passe -->
+  <section class="auth-card"><h2>Mot de passe</h2>
+    <label>Nouveau mot de passe</label><input id="pp" type="password" placeholder="Minimum 6 caractères">
+    <button class="primary" id="sp">Changer le mot de passe</button><p class="msg" id="m2"></p></section>
+
+  <!-- Bloc 3 : installer l'app, aide WhatsApp, déconnexion, suppression -->
+  <section class="auth-card"><h2>Application</h2>
+    <button class="primary" id="ins" style="display:none">📲 Installer l'application</button>
+    <a id="wa" target="_blank"><button class="primary" style="background:#16a34a">💬 Aide par WhatsApp</button></a>
+    <button class="primary" onclick="logout()">Se déconnecter</button>
+    <button id="del" style="width:100%;margin-top:10px;background:#450a0a;color:#fca5a5">Supprimer mon compte</button></section>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+// Affiche un message de succès (ok=1) ou d'erreur sous un bloc
+const show=(id,t,ok)=>{const m=$(id);m.textContent=t;m.className='msg '+(ok?'success':'error')};
+// Remplit la page avec les infos du client connecté (me)
+$('#av').textContent=(me.name[0]||'?').toUpperCase();
+$('#nm').textContent=me.name; $('#em').textContent=me.email;
+$('#pn').value=me.name; $('#pb').value=me.biz||''; $('#pe').value=me.email;
+$('#wa').href='https://wa.me/'+CONFIG.whatsapp;
+// Enregistre nom et entreprise
+$('#sv').onclick=()=>{
+  const n=$('#pn').value.trim(); if(!n) return show('#m1','❌ Le nom est obligatoire');
+  me.name=n; me.biz=$('#pb').value.trim(); saveDB(); $('#nm').textContent=n; show('#m1','✅ Profil enregistré',1)};
+// Change le mot de passe
+$('#sp').onclick=()=>{
+  const p=$('#pp').value; if(p.length<6) return show('#m2','❌ Minimum 6 caractères');
+  me.pass=p; saveDB(); $('#pp').value=''; show('#m2','✅ Mot de passe changé',1)};
+// Bouton "Installer l'application" : visible seulement si le navigateur le permet
+const ci=()=>{if(window.dp)$('#ins').style.display='block'}; ci(); document.addEventListener('canInstall',ci);
+$('#ins').onclick=()=>window.dp&&window.dp.prompt();
+// Suppression du compte : efface compte, chat et commande en cours
+$('#del').onclick=()=>{ if(!confirm('Supprimer définitivement ton compte et ton chat ?')) return;
+  DB.users=DB.users.filter(u=>u.email!==U); saveDB();
+  ['gm_chat_'+U,'gm_order'].forEach(k=>localStorage.removeItem(k)); logout()};
+</script>
+</body>
+</html>

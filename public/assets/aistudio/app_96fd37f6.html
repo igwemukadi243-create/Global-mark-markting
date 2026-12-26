@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- PAGE 3 - Espace client : choix des réseaux et du pack. Page protégée (voir app.js) -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Global Mark - Mon espace</title>
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#7c3aed"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="app" data-page="app.html">
+<!-- Contenu : chaque section est un bloc de la page -->
+<main>
+  <div class="hello"><div class="avatar" id="av"></div>
+    <div><h2 id="hi" style="margin:0;font-size:22px"></h2><p class="muted" style="margin:4px 0 0">Choisis ton réseau et ton pack, puis discute avec nous.</p></div></div>
+
+  <!-- Étape 1 : réseaux (cartes créées par le JS depuis config.js) -->
+  <section><h2>1. Où veux-tu ta publicité ?</h2><p class="subtitle">Touche un ou plusieurs réseaux.</p><div class="grid-2" id="nets"></div></section>
+  <!-- Étape 2 : packs et prix (créés depuis config.js) -->
+  <section><h2>2. Choisis ton pack</h2><p class="subtitle">Prix fixes, sans frais cachés.</p><div class="grid-3" id="packs"></div></section>
+  <!-- Bouton vers le chat -->
+  <section class="cta"><h2>3. Parle-nous de ton business</h2>
+    <p>Envoie dans le chat : ce que tu vends, ton prix, ta ville, tes photos et ton lien.</p>
+    <a href="chat.html"><button class="primary pulse">💬 Ouvrir mon chat →</button></a></section>
+</main>
+<!-- config.js = prix/réseaux ; app.js = menu, footer, protection de la page -->
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+// O = choix du client (réseaux + pack), gardé pour commande.html et le chat
+const O=JSON.parse(localStorage.getItem('gm_order')||'{"nets":[]}'); O.nets=O.nets||[];
+const sv=()=>localStorage.setItem('gm_order',JSON.stringify(O));
+// Initiale de l'avatar et message de bienvenue avec le prénom
+$('#av').textContent=(me.name[0]||'?').toUpperCase();
+$('#hi').textContent='Bonjour '+me.name.split(' ')[0]+' 👋';
+// Cartes réseaux depuis CONFIG.services ; un clic sélectionne ou désélectionne
+$('#nets').innerHTML=CONFIG.services.map(s=>`<div class="card service-card pick ${O.nets.includes(s.nom)?'sel':''}" data-n="${s.nom}"><span class="tick">✓</span><h3>${s.icon} ${s.nom}</h3><p>${s.desc}</p></div>`).join('');
+document.querySelectorAll('.pick').forEach(c=>c.onclick=()=>{c.classList.toggle('sel');O.nets=[...document.querySelectorAll('.pick.sel')].map(x=>x.dataset.n);sv()});
+// Packs depuis CONFIG.prix ; "Choisir" enregistre le pack puis ouvre commande.html
+$('#packs').innerHTML=CONFIG.prix.map(p=>`<div class="card price-card ${p.populaire?'hot':''}">${p.populaire?'<span class="pop">⭐ LE PLUS CHOISI</span>':''}<h3>${p.nom}</h3><p class="price">${p.prix}$</p><p>${p.reseaux} • ${p.duree}<br>${p.visuels}<br><span class="muted">${p.desc}</span></p><button class="primary" data-p="${p.nom}">Choisir ce pack</button></div>`).join('');
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{O.pack=b.dataset.p;sv();location.href='commande.html'});
+</script>
+</body>
+</html>

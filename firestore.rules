@@ -1,0 +1,651 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives & Immutable Super Admin Gate
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOrderId(id) {
+      return id is string && id.size() >= 7 && id.size() <= 32 && id.matches('^GM-[0-9]{4,8}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    // IMMUTABLE SOLE SUPER ADMIN (Administration générale)
+    function isSuperAdmin() {
+      return isVerified() && request.auth.token.email == 'igwemukadi243@gmail.com';
+    }
+
+    function teamMemberPath() {
+      return /databases/$(database)/documents/teamMembers/$(request.auth.token.email);
+    }
+
+    function isDelegatedAdmin() {
+      return isVerified()
+        && exists(teamMemberPath())
+        && get(teamMemberPath()).data.status == 'active'
+        && get(teamMemberPath()).data.role in ['admin', 'client_manager', 'orders_manager', 'marketing_manager', 'support'];
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || isDelegatedAdmin();
+    }
+
+    function hasPerm(perm) {
+      return isSuperAdmin() || (
+        isDelegatedAdmin()
+        && perm in get(teamMemberPath()).data.permissions
+        && get(teamMemberPath()).data.permissions[perm] == true
+      );
+    }
+
+    function isNotSuspended() {
+      return isVerified() && (
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+        !('accountStatus' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus != 'suspended'
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSafeUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^http://.*') ||
+        val.matches('^/api/uploads/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp|pdf)$')
+      );
+    }
+
+    // 3. Validation Blueprints
+    function isValidUser(data, uid) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'biz', 'whatsapp', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'biz', 'whatsapp', 'photoURL', 'accountStatus', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.email, 3, 200)
+        && isValidString(data.biz, 0, 140)
+        && isValidString(data.whatsapp, 0, 40)
+        && isValidSafeUrl(data.photoURL, 500)
+        && (!('accountStatus' in data) || data.accountStatus in ['active', 'suspended'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data, emailId) {
+      return data.keys().hasAll(['email', 'name', 'role', 'status', 'permissions', 'invitedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'status', 'permissions', 'uid', 'invitedBy', 'lastLoginAt', 'createdAt', 'updatedAt'])
+        && data.email == emailId
+        && data.email != 'igwemukadi243@gmail.com'
+        && isValidString(data.email, 3, 200)
+        && isValidString(data.name, 1, 120)
+        && data.role in ['admin', 'client_manager', 'orders_manager', 'marketing_manager', 'support']
+        && data.status in ['active', 'suspended', 'revoked']
+        && data.permissions is map
+        && (!('manageTeam' in data.permissions) || data.permissions.manageTeam == false)
+        && (!('manageBackups' in data.permissions) || data.permissions.manageBackups == false)
+        && (!('uid' in data) || isValidString(data.uid, 0, 128))
+        && isValidString(data.invitedBy, 3, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClientNote(data, userId) {
+      return data.keys().hasAll(['userId', 'note', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'note', 'updatedBy', 'updatedAt'])
+        && data.userId == userId
+        && isValidString(data.note, 0, 2000)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'userEmail', 'pack', 'prix', 'nets',
+          'biz', 'prod', 'productPrice', 'city', 'obj', 'link', 'note',
+          'pay', 'code', 'status', 'adminNote', 'adLink', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'pack', 'prix', 'nets',
+          'biz', 'prod', 'productPrice', 'city', 'obj', 'link', 'note',
+          'pay', 'code', 'promoCode', 'discountUsd', 'status', 'adminNote', 'adLink', 'createdAt', 'updatedAt'
+        ])
+        && isValidOrderId(data.id)
+        && isValidId(data.userId)
+        && isValidString(data.userName, 1, 120)
+        && isValidString(data.userEmail, 3, 200)
+        && data.pack in ['Starter', 'Business', 'Pro']
+        && data.prix is number && data.prix >= 0 && data.prix <= 10000
+        && data.nets is list && data.nets.size() >= 1 && data.nets.size() <= 4
+        && data.nets[0] is string
+        && data.nets.hasOnly(['Facebook Ads', 'Instagram Ads', 'TikTok Ads', 'YouTube Ads'])
+        && isValidString(data.biz, 1, 140)
+        && isValidString(data.prod, 1, 240)
+        && isValidString(data.productPrice, 0, 80)
+        && isValidString(data.city, 1, 180)
+        && data.obj in ['Vendre', 'Être connu', 'Gagner des abonnés', 'Remplir des inscriptions']
+        && isValidString(data.link, 0, 400)
+        && isValidString(data.note, 0, 1500)
+        && data.pay in ['Orange Money', 'Airtel Money', 'M-Pesa']
+        && isValidString(data.code, 4, 80)
+        && (!('promoCode' in data) || isValidString(data.promoCode, 0, 40))
+        && (!('discountUsd' in data) || (data.discountUsd is number && data.discountUsd >= 0 && data.discountUsd <= 5000))
+        && data.status in ['En attente', 'Paiement vérifié', 'En cours', 'Publiée', 'Refusée']
+        && isValidString(data.adminNote, 0, 1000)
+        && isValidSafeUrl(data.adLink, 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogSettings(data) {
+      return data.keys().hasAll(['whatsapp', 'services', 'prix', 'paiement', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['whatsapp', 'services', 'prix', 'paiement', 'updatedBy', 'updatedAt'])
+        && isValidString(data.whatsapp, 8, 20)
+        && data.whatsapp.matches('^[0-9]{8,20}$')
+        && data.services is list && data.services.size() >= 1 && data.services.size() <= 8
+        && data.prix is list && data.prix.size() >= 1 && data.prix.size() <= 6
+        && data.paiement is list && data.paiement.size() >= 1 && data.paiement.size() <= 6
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGeneralSettings(data) {
+      return data.keys().hasAll(['brandName', 'tagline', 'supportEmail', 'location', 'businessHours', 'announcement', 'announcementActive', 'currency', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['brandName', 'tagline', 'supportEmail', 'location', 'businessHours', 'announcement', 'announcementActive', 'currency', 'updatedBy', 'updatedAt'])
+        && isValidString(data.brandName, 1, 80)
+        && isValidString(data.tagline, 0, 200)
+        && isValidString(data.supportEmail, 0, 200)
+        && isValidString(data.location, 0, 140)
+        && isValidString(data.businessHours, 0, 140)
+        && isValidString(data.announcement, 0, 300)
+        && data.announcementActive is bool
+        && isValidString(data.currency, 1, 10)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNovaConfig(data) {
+      return data.keys().hasAll(['enabled', 'mode', 'provider', 'aiName', 'mentionMukadev', 'personality', 'systemInstructions', 'welcomeMessage', 'handoffKeywords', 'handoffMessage', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['enabled', 'mode', 'provider', 'aiName', 'mentionMukadev', 'personality', 'systemInstructions', 'welcomeMessage', 'handoffKeywords', 'handoffMessage', 'updatedBy', 'updatedAt'])
+        && data.enabled is bool
+        && data.mode in ['auto', 'manual']
+        && data.provider in ['gemini', 'compatible']
+        && isValidString(data.aiName, 2, 60)
+        && data.mentionMukadev is bool
+        && isValidString(data.personality, 0, 400)
+        && isValidString(data.systemInstructions, 0, 4000)
+        && isValidString(data.welcomeMessage, 0, 500)
+        && isValidString(data.handoffKeywords, 0, 500)
+        && isValidString(data.handoffMessage, 0, 500)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNovaKnowledge(data, docId) {
+      return data.keys().hasAll(['id', 'title', 'category', 'content', 'active', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'category', 'content', 'active', 'updatedBy', 'updatedAt'])
+        && data.id == docId
+        && isValidString(data.title, 2, 160)
+        && data.category in ['service', 'pricing', 'procedure', 'faq', 'policy', 'custom']
+        && isValidString(data.content, 2, 3000)
+        && data.active is bool
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNovaLog(data, logId) {
+      return data.keys().hasAll(['id', 'conversationId', 'userId', 'userName', 'userPrompt', 'aiReply', 'mode', 'model', 'escalated', 'handoffReason', 'latencyMs', 'createdAt'])
+        && data.keys().hasOnly(['id', 'conversationId', 'userId', 'userName', 'userPrompt', 'aiReply', 'mode', 'model', 'escalated', 'handoffReason', 'latencyMs', 'createdAt'])
+        && data.id == logId
+        && isValidId(data.conversationId)
+        && isValidId(data.userId)
+        && isValidString(data.userName, 0, 120)
+        && isValidString(data.userPrompt, 0, 2500)
+        && isValidString(data.aiReply, 0, 3500)
+        && data.mode in ['auto', 'manual']
+        && isValidString(data.model, 0, 80)
+        && data.escalated is bool
+        && isValidString(data.handoffReason, 0, 300)
+        && data.latencyMs is number && data.latencyMs >= 0 && data.latencyMs <= 120000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidComplaint(data, id) {
+      return data.keys().hasAll(['id', 'userId', 'userName', 'userEmail', 'orderId', 'subject', 'description', 'priority', 'status', 'adminResponse', 'assignedTo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userName', 'userEmail', 'orderId', 'subject', 'description', 'priority', 'status', 'adminResponse', 'assignedTo', 'createdAt', 'updatedAt'])
+        && data.id == id
+        && isValidId(data.userId)
+        && isValidString(data.userName, 1, 120)
+        && isValidString(data.userEmail, 0, 200)
+        && isValidString(data.orderId, 0, 40)
+        && isValidString(data.subject, 2, 160)
+        && isValidString(data.description, 2, 2000)
+        && data.priority in ['low', 'normal', 'high', 'urgent']
+        && data.status in ['open', 'in_progress', 'resolved', 'rejected']
+        && isValidString(data.adminResponse, 0, 1500)
+        && isValidString(data.assignedTo, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRefund(data, id) {
+      return data.keys().hasAll(['id', 'userId', 'userName', 'userEmail', 'orderId', 'amountUsd', 'method', 'phoneNumber', 'reason', 'status', 'adminNote', 'processedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userName', 'userEmail', 'orderId', 'amountUsd', 'method', 'phoneNumber', 'reason', 'status', 'adminNote', 'processedBy', 'createdAt', 'updatedAt'])
+        && data.id == id
+        && isValidId(data.userId)
+        && isValidString(data.userName, 1, 120)
+        && isValidString(data.userEmail, 0, 200)
+        && isValidString(data.orderId, 0, 40)
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 10000
+        && data.method in ['Orange Money', 'Airtel Money', 'M-Pesa']
+        && isValidString(data.phoneNumber, 0, 40)
+        && isValidString(data.reason, 2, 1500)
+        && data.status in ['requested', 'approved', 'processed', 'rejected']
+        && isValidString(data.adminNote, 0, 1000)
+        && isValidString(data.processedBy, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromotion(data, id) {
+      return data.keys().hasAll(['id', 'code', 'title', 'discountType', 'discountValue', 'minOrderUsd', 'maxUses', 'usedCount', 'active', 'expiresAt', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'code', 'title', 'discountType', 'discountValue', 'minOrderUsd', 'maxUses', 'usedCount', 'active', 'expiresAt', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.id == id
+        && isValidString(data.code, 2, 40)
+        && isValidString(data.title, 2, 160)
+        && data.discountType in ['percent', 'fixed']
+        && data.discountValue is number && data.discountValue > 0 && data.discountValue <= 5000
+        && data.minOrderUsd is number && data.minOrderUsd >= 0 && data.minOrderUsd <= 10000
+        && data.maxUses is number && data.maxUses >= 0 && data.maxUses <= 1000000
+        && data.usedCount is number && data.usedCount >= 0 && data.usedCount <= 1000000
+        && data.active is bool
+        && isValidString(data.expiresAt, 0, 40)
+        && isValidString(data.createdBy, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data, reportId) {
+      return data.keys().hasAll(['id', 'orderId', 'userId', 'userName', 'title', 'impressions', 'clicks', 'leads', 'spendUsd', 'summary', 'reportUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderId', 'userId', 'userName', 'title', 'impressions', 'clicks', 'leads', 'spendUsd', 'summary', 'reportUrl', 'createdAt', 'updatedAt'])
+        && data.id == reportId
+        && isValidOrderId(data.orderId)
+        && isValidId(data.userId)
+        && isValidString(data.userName, 1, 120)
+        && isValidString(data.title, 2, 160)
+        && data.impressions is number && data.impressions >= 0 && data.impressions <= 100000000
+        && data.clicks is number && data.clicks >= 0 && data.clicks <= 100000000
+        && data.leads is number && data.leads >= 0 && data.leads <= 10000000
+        && data.spendUsd is number && data.spendUsd >= 0 && data.spendUsd <= 100000
+        && isValidString(data.summary, 0, 1500)
+        && isValidSafeUrl(data.reportUrl, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll(['id', 'actorUid', 'actorEmail', 'actorName', 'actorRole', 'category', 'action', 'targetType', 'targetId', 'details', 'severity', 'createdAt'])
+        && data.keys().hasOnly(['id', 'actorUid', 'actorEmail', 'actorName', 'actorRole', 'category', 'action', 'targetType', 'targetId', 'details', 'severity', 'createdAt'])
+        && data.id == logId
+        && data.actorUid == request.auth.uid
+        && isValidString(data.actorEmail, 0, 200)
+        && isValidString(data.actorName, 0, 120)
+        && isValidString(data.actorRole, 0, 60)
+        && data.category in ['admin', 'security', 'login', 'nova', 'order', 'team', 'backup', 'finance', 'support']
+        && isValidString(data.action, 2, 160)
+        && isValidString(data.targetType, 0, 80)
+        && isValidString(data.targetId, 0, 128)
+        && isValidString(data.details, 0, 1500)
+        && data.severity in ['info', 'warning', 'critical']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConversation(data, convId) {
+      return data.keys().hasAll([
+          'userId', 'userName', 'userEmail', 'userBiz', 'userWhatsapp',
+          'lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForClient',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'userName', 'userEmail', 'userBiz', 'userWhatsapp',
+          'lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForClient',
+          'aiMode', 'aiHandoffStatus', 'aiHandoffReason', 'aiAssignedAdmin',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == convId
+        && isValidString(data.userName, 1, 120)
+        && isValidString(data.userEmail, 0, 200)
+        && isValidString(data.userBiz, 0, 140)
+        && isValidString(data.userWhatsapp, 0, 40)
+        && isValidString(data.lastMessage, 0, 300)
+        && data.lastSenderRole in ['client', 'admin', 'ai']
+        && data.unreadForAdmin is number && data.unreadForAdmin >= 0 && data.unreadForAdmin <= 9999
+        && data.unreadForClient is number && data.unreadForClient >= 0 && data.unreadForClient <= 9999
+        && (!('aiMode' in data) || data.aiMode in ['auto', 'human'])
+        && (!('aiHandoffStatus' in data) || data.aiHandoffStatus in ['none', 'escalated', 'resolved'])
+        && (!('aiHandoffReason' in data) || isValidString(data.aiHandoffReason, 0, 300))
+        && (!('aiAssignedAdmin' in data) || isValidString(data.aiAssignedAdmin, 0, 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBriefMap(brief) {
+      return brief is map
+        && brief.keys().hasOnly(['orderId', 'pack', 'product', 'price', 'city', 'objective', 'link', 'networks'])
+        && (!('orderId' in brief) || isValidString(brief.orderId, 0, 40))
+        && (!('pack' in brief) || isValidString(brief.pack, 0, 60))
+        && (!('product' in brief) || isValidString(brief.product, 0, 240))
+        && (!('price' in brief) || isValidString(brief.price, 0, 80))
+        && (!('city' in brief) || isValidString(brief.city, 0, 180))
+        && (!('objective' in brief) || isValidString(brief.objective, 0, 80))
+        && (!('link' in brief) || isValidString(brief.link, 0, 400))
+        && (!('networks' in brief) || isValidString(brief.networks, 0, 200));
+    }
+
+    function isValidMessage(data, convId) {
+      return data.keys().hasAll(['conversationId', 'senderId', 'senderRole', 'senderName', 'type', 'text', 'createdAt'])
+        && data.keys().hasOnly(['conversationId', 'senderId', 'senderRole', 'senderName', 'type', 'text', 'brief', 'attachmentUrl', 'attachmentName', 'attachmentMime', 'createdAt'])
+        && data.conversationId == convId
+        && data.senderId == request.auth.uid
+        && data.senderRole in ['client', 'admin', 'ai']
+        && isValidString(data.senderName, 1, 120)
+        && data.type in ['text', 'brief', 'order', 'attachment', 'handoff']
+        && isValidString(data.text, 0, 3500)
+        && (!('brief' in data) || isValidBriefMap(data.brief))
+        && (!('attachmentUrl' in data) || isValidSafeUrl(data.attachmentUrl, 500))
+        && (!('attachmentName' in data) || isValidString(data.attachmentName, 0, 180))
+        && (!('attachmentMime' in data) || isValidString(data.attachmentMime, 0, 100))
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Multi-Admin Team Members (EXCLUSIVELY managed by Super Admin igwemukadi243@gmail.com)
+    match /teamMembers/{emailId} {
+      allow get: if isSuperAdmin() || (isVerified() && request.auth.token.email == emailId);
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidTeamMember(incoming(), emailId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (
+        isSuperAdmin()
+        && isValidTeamMember(incoming(), emailId)
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+      ) || (
+        isVerified()
+        && request.auth.token.email == emailId
+        && existing().status == 'active'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'lastLoginAt', 'updatedAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // 5. Legacy Admins marker (kept strictly read-only for owner)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list, write: if false;
+    }
+
+    // 6. Users (Super Admin profile is strictly immutable/protected from other admins)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || hasPerm('manageClients') || hasPerm('manageChat') || hasPerm('manageOrders') || hasPerm('viewDashboard'));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && (!('accountStatus' in incoming()) || incoming().accountStatus == 'active')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'biz', 'whatsapp', 'photoURL', 'updatedAt'])) ||
+          (hasPerm('manageClients') && existing().email != 'igwemukadi243@gmail.com' && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId)
+        && existing().email != 'igwemukadi243@gmail.com'
+        && (isOwner(userId) || isSuperAdmin());
+    }
+
+    // 7. Private Admin Notes on Clients
+    match /clientNotes/{userId} {
+      allow get, list: if hasPerm('manageClients') || hasPerm('manageChat');
+      allow create, update: if isValidId(userId)
+        && (hasPerm('manageClients') || hasPerm('manageChat'))
+        && isValidClientNote(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isSuperAdmin();
+    }
+
+    // 8. Settings Documents (catalog, general, nova)
+    match /settings/catalog {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if hasPerm('manageCatalog')
+        && isValidCatalogSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /settings/general {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if hasPerm('manageSettings')
+        && isValidGeneralSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /settings/nova {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if hasPerm('manageNova')
+        && isValidNovaConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 9. NOVA AI Knowledge Base & Logs
+    match /novaKnowledge/{docId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isValidId(docId)
+        && hasPerm('manageNova')
+        && isValidNovaKnowledge(incoming(), docId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && hasPerm('manageNova');
+    }
+
+    match /novaLogs/{logId} {
+      allow get, list: if hasPerm('manageNova') || hasPerm('manageChat') || hasPerm('viewAudit');
+      allow create: if isValidId(logId)
+        && isVerified()
+        && isValidNovaLog(incoming(), logId)
+        && incoming().createdAt == request.time
+        && (isAdmin() || incoming().userId == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    // 10. Orders
+    match /orders/{orderId} {
+      allow get: if isValidOrderId(orderId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isAdmin() || (isVerified() && existing().userId == request.auth.uid);
+      allow create: if isValidOrderId(orderId)
+        && isVerified()
+        && isNotSuspended()
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().userId == request.auth.uid
+        && incoming().userEmail == request.auth.token.email
+        && incoming().status == 'En attente'
+        && incoming().adminNote == ''
+        && incoming().adLink == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidOrderId(orderId)
+        && hasPerm('manageOrders')
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'adLink', 'updatedAt']);
+      allow delete: if isValidOrderId(orderId) && isSuperAdmin();
+    }
+
+    // 11. Complaints (Réclamations)
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId) && (isOwner(existing().userId) || hasPerm('manageComplaints') || isAdmin());
+      allow list: if isAdmin() || (isVerified() && existing().userId == request.auth.uid);
+      allow create: if isValidId(complaintId)
+        && isVerified()
+        && isValidComplaint(incoming(), complaintId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (hasPerm('manageComplaints') || (incoming().userId == request.auth.uid && incoming().status == 'open' && incoming().adminResponse == ''));
+      allow update: if isValidId(complaintId)
+        && hasPerm('manageComplaints')
+        && isValidComplaint(incoming(), complaintId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(complaintId) && isSuperAdmin();
+    }
+
+    // 12. Refunds (Remboursements)
+    match /refunds/{refundId} {
+      allow get: if isValidId(refundId) && (isOwner(existing().userId) || hasPerm('manageRefunds') || hasPerm('viewFinance') || isAdmin());
+      allow list: if isAdmin() || (isVerified() && existing().userId == request.auth.uid);
+      allow create: if isValidId(refundId)
+        && isVerified()
+        && isValidRefund(incoming(), refundId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (hasPerm('manageRefunds') || (incoming().userId == request.auth.uid && incoming().status == 'requested' && incoming().adminNote == '' && incoming().processedBy == ''));
+      allow update: if isValidId(refundId)
+        && hasPerm('manageRefunds')
+        && isValidRefund(incoming(), refundId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(refundId) && isSuperAdmin();
+    }
+
+    // 13. Promotions
+    match /promotions/{promoId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isValidId(promoId)
+        && hasPerm('managePromotions')
+        && isValidPromotion(incoming(), promoId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(promoId) && hasPerm('managePromotions');
+    }
+
+    // 14. Campaign Reports
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && (isAdmin() || isOwner(existing().userId));
+      allow list: if isAdmin() || (isVerified() && existing().userId == request.auth.uid);
+      allow create: if isValidId(reportId)
+        && hasPerm('manageReports')
+        && isValidReport(incoming(), reportId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reportId)
+        && hasPerm('manageReports')
+        && isValidReport(incoming(), reportId)
+        && incoming().id == existing().id
+        && incoming().orderId == existing().orderId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(reportId) && hasPerm('manageReports');
+    }
+
+    // 15. Immutable Audit, Security & Login Logs
+    match /auditLogs/{logId} {
+      allow get, list: if hasPerm('viewAudit') || isSuperAdmin();
+      allow create: if isValidId(logId)
+        && isVerified()
+        && isValidAuditLog(incoming(), logId)
+        && incoming().createdAt == request.time
+        && (isAdmin() || (incoming().category in ['login', 'nova', 'security'] && incoming().actorUid == request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    // 16. Private Conversations & Messages (Client + NOVA AI + Admin)
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && (isOwner(conversationId) || isAdmin());
+      allow list: if isAdmin() || (isVerified() && existing().userId == request.auth.uid);
+      allow create: if isValidId(conversationId)
+        && isVerified()
+        && isValidConversation(incoming(), conversationId)
+        && (isAdmin() || (isOwner(conversationId) && isNotSuspended() && incoming().userEmail == request.auth.token.email))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(conversationId)
+        && isVerified()
+        && isValidConversation(incoming(), conversationId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForClient', 'aiMode', 'aiHandoffStatus', 'aiHandoffReason', 'aiAssignedAdmin', 'updatedAt'])) ||
+          (isOwner(conversationId) && isNotSuspended() && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForClient', 'userName', 'userBiz', 'userWhatsapp', 'aiMode', 'aiHandoffStatus', 'aiHandoffReason', 'updatedAt']))
+        );
+      allow delete: if isValidId(conversationId) && (isOwner(conversationId) || isSuperAdmin());
+
+      match /messages/{messageId} {
+        allow get: if isValidId(conversationId) && isValidId(messageId) && (isOwner(conversationId) || isAdmin());
+        allow list: if isOwner(conversationId) || isAdmin();
+        allow create: if isValidId(conversationId)
+          && isValidId(messageId)
+          && isVerified()
+          && isValidMessage(incoming(), conversationId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/conversations/$(conversationId))
+          && (
+            (isAdmin() && incoming().senderRole in ['admin', 'ai']) ||
+            (isOwner(conversationId) && isNotSuspended() && incoming().senderRole in ['client', 'ai'])
+          );
+        allow update: if false;
+        allow delete: if isValidId(conversationId) && isValidId(messageId) && isSuperAdmin();
+      }
+    }
+  }
+}

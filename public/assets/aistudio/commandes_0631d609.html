@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- Suivi des commandes du client (liste + progression) -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Global Mark - Mes commandes</title>
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#7c3aed"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="app" data-page="commandes.html">
+<main style="max-width:700px">
+  <h2 style="margin:0">Mes commandes</h2>
+  <p class="subtitle">Suis l'avancement de tes publicités.</p>
+  <!-- Liste des commandes (créée par le JS) -->
+  <div id="list"></div>
+  <a href="app.html"><button class="primary">➕ Nouvelle commande</button></a>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+// Protège le texte saisi par le client avant l'affichage (sécurité)
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Les 4 étapes d'une commande. Pour changer un statut, modifie le champ status de la commande
+const ST=['En attente','Paiement vérifié','En cours','Publiée'];
+// Commandes de ce client, la plus récente d'abord
+const L=JSON.parse(localStorage.getItem('gm_orders_'+U)||'[]').reverse();
+// Une carte par commande avec sa barre de progression
+$('#list').innerHTML=L.length?L.map(o=>{const k=Math.max(0,ST.indexOf(o.status));
+ return `<div class="card ord"><h3>${esc(o.id)} • ${esc(o.pack)} - ${esc(o.prix)}$</h3>
+ <p class="muted">${esc(o.date)} • ${esc(o.nets.join(', '))}</p>
+ <p>${esc(o.biz)} - ${esc(o.prod)}<br><span class="muted">Cible : ${esc(o.city)} • ${esc(o.pay)}</span></p>
+ <div class="track">${ST.map((s,i)=>`<div class="st ${i<=k?'on':''}"><i>${i+1}</i>${s}</div>`).join('')}</div>
+ <a href="chat.html"><button class="primary">💬 Discuter de cette commande</button></a></div>`}).join('')
+ :'<div class="card" style="text-align:center"><div class="big">📦</div><p>Aucune commande pour le moment.</p></div>';
+</script>
+</body>
+</html>

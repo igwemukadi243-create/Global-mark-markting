@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- PAGE 4 - Chat privé client / équipe. Messages gardés dans le navigateur ; à relier à un backend -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Global Mark - Mon chat</title>
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#7c3aed"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="app" data-page="chat.html">
+<!-- Zone du chat -->
+<main class="chatm">
+  <div class="chat">
+    <div class="chat-top"><div class="avatar" style="width:42px;height:42px;min-width:42px;font-size:16px">GM</div>
+      <div><b>Équipe Global Mark</b><small>Chat privé • réponse sous 24h</small></div></div>
+    <!-- Liste des messages (remplie par le JS) -->
+    <div id="msgs"></div>
+    <!-- Questions rapides (remplies par le JS) -->
+    <div class="chips" id="chips"></div>
+    <!-- Barre d'envoi : fichier, texte, bouton envoyer -->
+    <form class="comp" id="f">
+      <button type="button" id="at" title="Joindre un fichier">📎</button>
+      <input type="file" id="file" accept="image/*,video/*,.pdf" hidden>
+      <input type="text" id="tx" placeholder="Écris ton message..." autocomplete="off">
+      <button class="send" title="Envoyer">➤</button>
+    </form>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+// K = clé de stockage du chat de CE client ; O = pack choisi ; M = liste des messages
+const K='gm_chat_'+U, O=JSON.parse(localStorage.getItem('gm_order')||'{}');
+let M=JSON.parse(localStorage.getItem(K)||'[]');
+// Heure actuelle HH:MM
+const hh=()=>new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'});
+// Affiche les messages (textContent protège contre l'injection de code)
+function draw(){
+  const box=$('#msgs'); box.innerHTML='';
+  M.forEach(m=>{const d=document.createElement('div');d.className='msg '+m.w;d.textContent=m.t;
+    const s=document.createElement('small');s.textContent=m.h;d.appendChild(s);box.appendChild(d)});
+  box.scrollTop=box.scrollHeight;
+}
+// Ajoute un message : w = 'me' (client) ou 'ad' (équipe), t = texte
+function add(w,t){
+  M.push({w,t,h:hh()}); localStorage.setItem(K,JSON.stringify(M)); draw();
+  // TODO backend : envoyer/recevoir les messages via Firebase, Supabase ou WebSocket
+}
+// Premier accès : message de bienvenue de l'équipe
+if(!M.length) add('ad','Bienvenue sur Global Mark 👋\nPour lancer ta publicité, dis-nous :\n1) ce que tu vends ou promeus\n2) ton prix\n3) ta ville / ton public visé\n4) ton lien ou ton WhatsApp\nTu peux aussi envoyer tes photos avec 📎.'); else draw();
+
+// Si un pack vient d'être choisi, pré-remplit le message
+if(O.pack) $('#tx').value='Bonjour, je choisis le pack '+O.pack+((O.nets||[]).length?' sur '+O.nets.join(', '):'')+'.';
+// Boutons de questions rapides : un clic remplit le champ texte
+['💰 Quels sont les prix ?','📅 Combien de temps ?','🎨 Vous créez le visuel ?','🧾 Comment payer ?'].forEach(c=>{
+  const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=c;
+  b.onclick=()=>{$('#tx').value=c.slice(3);$('#tx').focus()};$('#chips').appendChild(b)});
+
+// Envoi du message + accusé de réception automatique (une seule fois). Remplacé par vos vraies réponses avec un backend
+$('#f').onsubmit=e=>{
+  e.preventDefault(); const v=$('#tx').value.trim(); if(!v) return;
+  add('me',v); $('#tx').value=''; localStorage.removeItem('gm_order');
+  if(!M.some(m=>m.auto)) setTimeout(()=>{add('ad','Message reçu ✅ Nous te répondons ici dans moins de 24h.'); M[M.length-1].auto=1; localStorage.setItem(K,JSON.stringify(M));},900);
+};
+// Bouton fichier : ouvre le sélecteur
+$('#at').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0]; if(f) add('me','📎 '+f.name); e.target.value='';}; // envoi réel du fichier : à brancher avec le backend
+</script>
+</body>
+</html>

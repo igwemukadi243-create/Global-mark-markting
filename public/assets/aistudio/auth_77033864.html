@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!-- PAGE 2 - Inscription et connexion. Après connexion, le client arrive sur app.html -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Mark - Créer un compte</title>
+<meta name="description" content="Crée ton compte Global Mark gratuitement et lance ta publicité.">
+<link rel="stylesheet" href="index.css">
+<link rel="stylesheet" href="auth.css">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#7c3aed"><link rel="apple-touch-icon" href="icon-192.png"></head>
+<body>
+
+<header>
+  <div class="brand"><img src="icon.png" onerror="this.style.display='none'"><b>GLOBAL <span>MARK</span></b></div>
+  <nav>
+    <a href="index.html">Accueil</a>
+    <a href="index.html#services">Services</a>
+    <a href="index.html#prix">Prix</a>
+    <a href="auth.html" class="btn-small active">Créer un compte</a>
+  </nav>
+  <button id="menuBtn">☰</button>
+</header>
+<div id="mobileNav">
+  <a href="index.html">🏠 Accueil</a>
+  <a href="index.html#services">🛠️ Services</a>
+  <a href="index.html#prix">💰 Prix</a>
+  <a href="auth.html">👤 Créer un compte</a>
+</div>
+
+<main class="auth-wrap">
+  <!-- CÔTÉ GAUCHE - QUI CONVAINC -->
+  <section class="auth-left reveal show">
+    <span class="badge">✦ REJOINS +50 ENTREPRENEURS</span>
+    <h1>Crée ton compte<br><span class="gradient-text">en 2 minutes.</span></h1>
+    <p>Après ton inscription, tu pourras commander ta publicité, suivre ta commande et discuter avec l'admin dans ton chat privé.</p>
+
+    <div class="mini-steps">
+      <div><b>1</b><span>Tu t'inscris</span></div>
+      <div><b>2</b><span>Tu commandes</span></div>
+      <div><b>3</b><span>On lance ta pub</span></div>
+    </div>
+
+    <div class="proof">
+      <div class="avatars">👩🏾 👨🏾‍🦱 👩🏾‍🦱 🧑🏾</div>
+      <p><b>⭐ 4.9/5</b> - "Je me suis inscrit, 1h après j'avais déjà commandé ma pub."<br><small>- Grâce, Boutique à Kinshasa</small></p>
+    </div>
+
+    <div class="trust-box">
+      <p>🔒 Tes infos restent privées<br>💬 Chat direct avec l'admin<br>📱 Paiement Mobile Money tracé</p>
+    </div>
+  </section>
+
+  <!-- CÔTÉ DROIT - FORMULAIRE -->
+  <section class="auth-card reveal show">
+    <div class="tabs">
+      <button id="tabSignup" class="tab active" onclick="switchTab('signup')">Inscription</button>
+      <button id="tabLogin" class="tab" onclick="switchTab('login')">Connexion</button>
+    </div>
+
+    <!-- INSCRIPTION -->
+    <div id="formSignup">
+      <h2>Bienvenue sur Global Mark 👋</h2>
+      <p class="muted">Crée ton compte gratuit, sans engagement.</p>
+
+      <label>Nom complet *</label>
+      <input id="aName" placeholder="Ex: Japhet Lutete">
+
+      <label>WhatsApp / Email *</label>
+      <input id="aEmail" placeholder="Ex: +243... ou ton email">
+
+      <label>Nom de ton entreprise</label>
+      <input id="aBiz" placeholder="Ex: Ma Boutique Kinshasa">
+
+      <label>Mot de passe *</label>
+      <div class="pass-box">
+        <input id="aPass" type="password" placeholder="Minimum 6 caractères">
+        <button type="button" onclick="togglePass('aPass')">👁️</button>
+      </div>
+      <div class="strength"><div id="strengthBar"></div></div>
+      <p id="strengthText" class="muted"></p>
+
+      <label class="check"><input type="checkbox" id="agree" checked> J'accepte les <a href="legal.html">Conditions</a> et la <a href="legal.html">Confidentialité</a> de Global Mark</label>
+
+      <button class="primary pulse" onclick="register()">Créer mon compte →</button>
+      <p id="authMsg" class="msg"></p>
+
+      <p class="muted center">Tu as déjà un compte ? <a href="#" onclick="switchTab('login');return false"><b>Connecte-toi ici</b></a></p>
+    </div>
+
+    <!-- CONNEXION -->
+    <div id="formLogin" style="display:none">
+      <h2>Bon retour 👋</h2>
+      <p class="muted">Connecte-toi pour voir tes commandes et ton chat.</p>
+
+      <label>WhatsApp / Email *</label>
+      <input id="lEmail" placeholder="Ton WhatsApp ou email">
+
+      <label>Mot de passe *</label>
+      <div class="pass-box">
+        <input id="lPass" type="password" placeholder="Ton mot de passe">
+        <button type="button" onclick="togglePass('lPass')">👁️</button>
+      </div>
+
+      <button class="primary" onclick="login()">Se connecter →</button>
+      <p id="loginMsg" class="msg"></p>
+
+      <p class="muted center">Pas encore de compte ? <a href="#" onclick="switchTab('signup');return false"><b>Crée-le en 2 min</b></a></p>
+    </div>
+
+    <div class="auth-footer">
+      <a href="index.html">← Retour à l'accueil</a>
+      <span>•</span>
+      <a href="https://wa.me/243000000000" target="_blank">Besoin d'aide ? WhatsApp</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <img src="mukadev-logo.png" onerror="this.style.display='none'">
+  <p><b>GLOBAL MARK © 2026</b><br>Application créée par l'entreprise <b>Mukadev</b> - Kinshasa, RDC<br><a href="legal.html">Conditions • Confidentialité • Remboursement</a></p>
+</footer>
+
+<!-- JS : onglets, inscription, connexion. Comptes gardés dans le navigateur : à remplacer par un backend -->
+<script src="config.js"></script>
+<script>
+// --- Onglets Inscription / Connexion ---
+function switchTab(mode){
+  const isSignup = mode==='signup';
+  document.getElementById('formSignup').style.display = isSignup ? 'block' : 'none';
+  document.getElementById('formLogin').style.display = isSignup ? 'none' : 'block';
+  document.getElementById('tabSignup').classList.toggle('active', isSignup);
+  document.getElementById('tabLogin').classList.toggle('active', !isSignup);
+}
+// --- Voir / cacher mot de passe ---
+function togglePass(id){
+  let el=document.getElementById(id);
+  el.type = el.type==='password' ? 'text' : 'password';
+}
+// --- Force du mot de passe ---
+document.getElementById('aPass').addEventListener('input', function(){
+  let v=this.value, bar=document.getElementById('strengthBar'), txt=document.getElementById('strengthText');
+  let score = v.length>8 ? 100 : v.length>5 ? 65 : v.length>0 ? 30 : 0;
+  bar.style.width = score+'%';
+  bar.style.background = score>=100 ? '#22c55e' : score>=65 ? '#f59e0b' : '#ef4444';
+  txt.innerText = score>=100 ? 'Mot de passe fort ✅' : score>=65 ? 'Mot de passe moyen' : score>0 ? 'Mot de passe trop court' : '';
+});
+// --- Base de données locale V1 ---
+let DB = JSON.parse(localStorage.getItem('globalmark_v2')||'{"users":[]}');
+function save(){ localStorage.setItem('globalmark_v2', JSON.stringify(DB)); }
+
+function register(){
+  let name=document.getElementById('aName').value.trim();
+  let email=document.getElementById('aEmail').value.trim();
+  let biz=document.getElementById('aBiz').value.trim();
+  let pass=document.getElementById('aPass').value;
+  let msg=document.getElementById('authMsg');
+  if(!name||!email||!pass) return msg.innerText='❌ Remplis nom, WhatsApp / Email et mot de passe', msg.className='msg error';
+  if(pass.length<6) return msg.innerText='❌ Mot de passe : minimum 6 caractères', msg.className='msg error';
+  if(!document.getElementById('agree').checked) return msg.innerText='❌ Coche "J\'accepte les Conditions"', msg.className='msg error';
+  if(DB.users.find(u=>u.email===email)) return msg.innerText='❌ Ce compte existe déjà, connecte-toi', msg.className='msg error';
+  DB.users.push({name,email,biz,pass}); save();
+  localStorage.setItem('gm_user', email);
+  msg.innerText='✅ Compte créé ! Bienvenue '+name+' - On te redirige vers les prix...'; msg.className='msg success';
+  setTimeout(()=> window.location.href='app.html', 1200);
+}
+function login(){
+  let email=document.getElementById('lEmail').value.trim();
+  let pass=document.getElementById('lPass').value;
+  let msg=document.getElementById('loginMsg');
+  if(email===CONFIG.adminEmail && pass===CONFIG.adminPass){
+    localStorage.setItem('gm_user','ADMIN');
+    msg.innerText='✅ Connecté Admin...'; msg.className='msg success';
+    setTimeout(()=> window.location.href='app.html', 800); return;
+  }
+  let u=DB.users.find(x=>x.email===email && x.pass===pass);
+  if(!u) return msg.innerText='❌ WhatsApp / Email ou mot de passe faux', msg.className='msg error';
+  localStorage.setItem('gm_user', u.email);
+  msg.innerText='✅ Bienvenue '+u.name; msg.className='msg success';
+  setTimeout(()=> window.location.href='app.html', 800);
+}
+// Tous les liens WhatsApp utilisent le numéro de config.js (un seul endroit à modifier)
+document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a=>a.href='https://wa.me/'+CONFIG.whatsapp);
+document.getElementById('menuBtn').onclick = ()=> document.getElementById('mobileNav').classList.toggle('open');
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"))</script></body>
+</html>

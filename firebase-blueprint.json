@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privé d'un client Global Mark.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "biz": { "type": "string", "maxLength": 140 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "biz", "whatsapp", "photoURL", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Compte administrateur délégué géré exclusivement par l'administration générale.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "client_manager", "orders_manager", "marketing_manager", "support"] },
+        "status": { "type": "string", "enum": ["active", "suspended", "revoked"] },
+        "permissions": { "type": "object" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "invitedBy": { "type": "string", "maxLength": 200 },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "role", "status", "permissions", "invitedBy", "createdAt", "updatedAt"]
+    },
+    "ClientNote": {
+      "title": "ClientNote",
+      "description": "Note interne privée réservée à l'équipe admin pour un client.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "note": { "type": "string", "maxLength": 2000 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "note", "updatedBy", "updatedAt"]
+    },
+    "AdOrder": {
+      "title": "AdOrder",
+      "description": "Commande publicitaire soumise par un client avec code Mobile Money.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^GM-[0-9]{4,8}$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "pack": { "type": "string", "enum": ["Starter", "Business", "Pro"] },
+        "prix": { "type": "number" },
+        "nets": { "type": "array" },
+        "biz": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "prod": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "productPrice": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "obj": { "type": "string", "enum": ["Vendre", "Être connu", "Gagner des abonnés", "Remplir des inscriptions"] },
+        "link": { "type": "string", "maxLength": 400 },
+        "note": { "type": "string", "maxLength": 1500 },
+        "pay": { "type": "string", "enum": ["Orange Money", "Airtel Money", "M-Pesa"] },
+        "code": { "type": "string", "minLength": 4, "maxLength": 80 },
+        "promoCode": { "type": "string", "maxLength": 40 },
+        "discountUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["En attente", "Paiement vérifié", "En cours", "Publiée", "Refusée"] },
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "adLink": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "userName", "userEmail", "pack", "prix", "nets",
+        "biz", "prod", "productPrice", "city", "obj", "link", "note",
+        "pay", "code", "status", "adminNote", "adLink", "createdAt", "updatedAt"
+      ]
+    },
+    "CatalogSettings": {
+      "title": "CatalogSettings",
+      "description": "Catalogue public (services, tarifs, paiement, WhatsApp).",
+      "type": "object",
+      "properties": {
+        "whatsapp": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[0-9]{8,20}$" },
+        "services": { "type": "array" },
+        "prix": { "type": "array" },
+        "paiement": { "type": "array" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["whatsapp", "services", "prix", "paiement", "updatedBy", "updatedAt"]
+    },
+    "GeneralSettings": {
+      "title": "GeneralSettings",
+      "description": "Paramètres généraux de Global Mark.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "supportEmail": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 140 },
+        "businessHours": { "type": "string", "maxLength": 140 },
+        "announcement": { "type": "string", "maxLength": 300 },
+        "announcementActive": { "type": "boolean" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "tagline", "supportEmail", "location", "businessHours", "announcement", "announcementActive", "currency", "updatedBy", "updatedAt"]
+    },
+    "NovaConfig": {
+      "title": "NovaConfig",
+      "description": "Configuration publique (sans clé API) de NOVA AI, propulsée par Mukadev.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["auto", "manual"] },
+        "provider": { "type": "string", "enum": ["gemini", "compatible"] },
+        "aiName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "mentionMukadev": { "type": "boolean" },
+        "personality": { "type": "string", "maxLength": 400 },
+        "systemInstructions": { "type": "string", "maxLength": 4000 },
+        "welcomeMessage": { "type": "string", "maxLength": 500 },
+        "handoffKeywords": { "type": "string", "maxLength": 500 },
+        "handoffMessage": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "mode", "provider", "aiName", "mentionMukadev", "personality", "systemInstructions", "welcomeMessage", "handoffKeywords", "handoffMessage", "updatedBy", "updatedAt"]
+    },
+    "NovaKnowledgeItem": {
+      "title": "NovaKnowledgeItem",
+      "description": "Article de la base de connaissances officielle de NOVA AI.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["service", "pricing", "procedure", "faq", "policy", "custom"] },
+        "content": { "type": "string", "minLength": 2, "maxLength": 3000 },
+        "active": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "content", "active", "updatedBy", "updatedAt"]
+    },
+    "NovaLog": {
+      "title": "NovaLog",
+      "description": "Journal des réponses automatiques/manuelles et transferts effectués par NOVA AI.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPrompt": { "type": "string", "maxLength": 2500 },
+        "aiReply": { "type": "string", "maxLength": 3500 },
+        "mode": { "type": "string", "enum": ["auto", "manual"] },
+        "model": { "type": "string", "maxLength": 80 },
+        "escalated": { "type": "boolean" },
+        "handoffReason": { "type": "string", "maxLength": 300 },
+        "latencyMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "conversationId", "userId", "userName", "userPrompt", "aiReply", "mode", "model", "escalated", "handoffReason", "latencyMs", "createdAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Réclamation client suivie par l'équipe Global Mark.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "orderId": { "type": "string", "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "rejected"] },
+        "adminResponse": { "type": "string", "maxLength": 1500 },
+        "assignedTo": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userName", "userEmail", "orderId", "subject", "description", "priority", "status", "adminResponse", "assignedTo", "createdAt", "updatedAt"]
+    },
+    "Refund": {
+      "title": "Refund",
+      "description": "Demande et traitement de remboursement client.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "orderId": { "type": "string", "maxLength": 40 },
+        "amountUsd": { "type": "number" },
+        "method": { "type": "string", "enum": ["Orange Money", "Airtel Money", "M-Pesa"] },
+        "phoneNumber": { "type": "string", "maxLength": 40 },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["requested", "approved", "processed", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 1000 },
+        "processedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userName", "userEmail", "orderId", "amountUsd", "method", "phoneNumber", "reason", "status", "adminNote", "processedBy", "createdAt", "updatedAt"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Code promotionnel et campagne de réduction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "discountType": { "type": "string", "enum": ["percent", "fixed"] },
+        "discountValue": { "type": "number" },
+        "minOrderUsd": { "type": "number" },
+        "maxUses": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "active": { "type": "boolean" },
+        "expiresAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "title", "discountType", "discountValue", "minOrderUsd", "maxUses", "usedCount", "active", "expiresAt", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CampaignReport": {
+      "title": "CampaignReport",
+      "description": "Rapport de performance d'une campagne publicitaire.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderId": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "impressions": { "type": "number" },
+        "clicks": { "type": "number" },
+        "leads": { "type": "number" },
+        "spendUsd": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "reportUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "userId", "userName", "title", "impressions", "clicks", "leads", "spendUsd", "summary", "reportUrl", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Journal immuable des activités administratives, connexions et événements de sécurité.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "enum": ["admin", "security", "login", "nova", "order", "team", "backup", "finance", "support"] },
+        "action": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "targetType": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 1500 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorEmail", "actorName", "actorRole", "category", "action", "targetType", "targetId", "details", "severity", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Fil de chat privé entre un client, NOVA AI et l'équipe Global Mark.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "userBiz": { "type": "string", "maxLength": 140 },
+        "userWhatsapp": { "type": "string", "maxLength": 40 },
+        "lastMessage": { "type": "string", "maxLength": 300 },
+        "lastSenderRole": { "type": "string", "enum": ["client", "admin", "ai"] },
+        "unreadForAdmin": { "type": "number" },
+        "unreadForClient": { "type": "number" },
+        "aiMode": { "type": "string", "enum": ["auto", "human"] },
+        "aiHandoffStatus": { "type": "string", "enum": ["none", "escalated", "resolved"] },
+        "aiHandoffReason": { "type": "string", "maxLength": 300 },
+        "aiAssignedAdmin": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userEmail", "userBiz", "userWhatsapp", "lastMessage", "lastSenderRole", "unreadForAdmin", "unreadForClient", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message individuel (client, admin ou NOVA AI).",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderRole": { "type": "string", "enum": ["client", "admin", "ai"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["text", "brief", "order", "attachment", "handoff"] },
+        "text": { "type": "string", "maxLength": 3500 },
+        "brief": { "type": "object" },
+        "attachmentUrl": { "type": "string", "maxLength": 500 },
+        "attachmentName": { "type": "string", "maxLength": 180 },
+        "attachmentMime": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "senderId", "senderRole", "senderName", "type", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Profils clients privés." },
+    "/teamMembers/{email}": { "schema": { "$ref": "#/entities/TeamMember" }, "description": "Équipe multi-administrateurs gérée uniquement par l'administration générale." },
+    "/clientNotes/{userId}": { "schema": { "$ref": "#/entities/ClientNote" }, "description": "Notes internes admin." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/AdOrder" }, "description": "Commandes publicitaires." },
+    "/settings/{settingId}": { "schema": { "$ref": "#/entities/CatalogSettings" }, "description": "Documents de configuration (catalog, general, nova)." },
+    "/novaKnowledge/{docId}": { "schema": { "$ref": "#/entities/NovaKnowledgeItem" }, "description": "Base de connaissances NOVA AI." },
+    "/novaLogs/{logId}": { "schema": { "$ref": "#/entities/NovaLog" }, "description": "Historique des réponses et transferts NOVA AI." },
+    "/complaints/{complaintId}": { "schema": { "$ref": "#/entities/Complaint" }, "description": "Réclamations clients." },
+    "/refunds/{refundId}": { "schema": { "$ref": "#/entities/Refund" }, "description": "Demandes de remboursement." },
+    "/promotions/{promoId}": { "schema": { "$ref": "#/entities/Promotion" }, "description": "Codes promo et campagnes." },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/CampaignReport" }, "description": "Rapports de campagnes." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Journal immuable d'audit et de sécurité." },
+    "/conversations/{conversationId}": { "schema": { "$ref": "#/entities/Conversation" }, "description": "Conversations privées client / NOVA AI / admin." },
+    "/conversations/{conversationId}/messages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Messages en temps réel." }
+  }
+}
