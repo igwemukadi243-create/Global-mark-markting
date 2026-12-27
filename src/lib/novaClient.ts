@@ -17,8 +17,17 @@ export interface NovaServerStatus {
   brand: string;
 }
 
+function buildApiUrl(apiPath: string): string {
+  const rawBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (!rawBase) return apiPath;
+  if (/^https:\/\/[^/\s]+$/i.test(rawBase) || /^http:\/\/localhost(:\d+)?$/i.test(rawBase)) {
+    return `${rawBase}${apiPath}`;
+  }
+  return apiPath;
+}
+
 export async function fetchNovaStatus(): Promise<NovaServerStatus> {
-  const resp = await fetch('/api/nova/status');
+  const resp = await fetch(buildApiUrl('/api/nova/status'));
   if (!resp.ok) {
     throw new Error('Impossible de vérifier le statut serveur de NOVA AI.');
   }
@@ -39,7 +48,7 @@ export async function requestNovaReply(params: {
   }
   const idToken = await currentUser.getIdToken();
 
-  const resp = await fetch('/api/nova/reply', {
+  const resp = await fetch(buildApiUrl('/api/nova/reply'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
